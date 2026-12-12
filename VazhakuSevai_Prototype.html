@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VazhakuSevai - Prototype</title>
+<style>
+:root{--navy:#0d1b4c;--crim:#9b1b3a;--bg:#f7efeb;--card:#fff}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:#222}
+header{background:var(--navy);color:#fff;padding:14px 22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+header h1{margin:0;font-size:22px}header span{color:#f2a3b7;font-size:13px}
+nav{display:flex;gap:6px;padding:10px 22px;background:#fff;border-bottom:3px solid var(--crim)}
+nav button{border:0;background:#eee;padding:9px 18px;border-radius:6px;cursor:pointer;font-weight:600}
+nav button.on{background:var(--crim);color:#fff}
+main{max-width:1000px;margin:18px auto;padding:0 16px}
+.card{background:var(--card);border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 2px 6px #0002}
+textarea,input,select{width:100%;padding:10px;border:1px solid #bbb;border-radius:6px;font-size:16px}
+.btn{background:var(--navy);color:#fff;border:0;padding:10px 18px;border-radius:6px;cursor:pointer;font-size:15px;margin:6px 6px 0 0}
+.btn.red{background:var(--crim)}.btn.mic{background:#c0392b}.btn.mic.rec{animation:p 1s infinite}
+@keyframes p{50%{opacity:.4}}
+.chip{display:inline-block;background:#eef;border:1px solid #99b;border-radius:16px;padding:5px 12px;margin:4px 4px 0 0;cursor:pointer;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;border-bottom:1px solid #ddd;text-align:left}th{background:var(--navy);color:#fff}
+.tag{padding:2px 8px;border-radius:10px;font-size:12px;color:#fff}
+.High{background:#c0392b}.Medium{background:#e08e0b}.Low{background:#2e8b57}
+.st{font-weight:700}.Overdue,.Escalated{color:#c0392b}.Resolved{color:#2e8b57}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--navy);color:#fff;border-radius:10px;padding:14px;text-align:center}.kpi b{font-size:28px;display:block}
+.bar{background:#ddd;border-radius:4px;margin:4px 0}.bar div{background:var(--crim);color:#fff;padding:3px 8px;border-radius:4px;font-size:12px;white-space:nowrap}
+.tl{border-left:3px solid var(--crim);margin-left:8px;padding-left:14px}.tl p{margin:8px 0}
+.warn{background:#fff3cd;border:1px solid #e0b100;padding:8px;border-radius:6px;margin-top:8px}
+small{color:#666}
+</style></head><body>
+<header><h1>VazhakuSevai <small style="color:#ddd">வழக்குச் சேவை</small></h1><span>Tamil voice-first grievance routing and tracking - Prototype | Team Black Squad</span></header>
+<nav><button id="b1" class="on" onclick="tab(1)">Citizen</button><button id="b2" onclick="tab(2)">Track Complaint</button><button id="b3" onclick="tab(3)">Officer Dashboard</button></nav>
+<main>
+<section id="t1"><div class="card">
+<h3>Speak or type your complaint in Tamil (தமிழில் சொல்லுங்கள்)</h3>
+<textarea id="txt" rows="4" placeholder="எ.கா: ஆச்சிப்பட்டியில் தெருவிளக்கு இரண்டு வாரமாக எரியவில்லை"></textarea>
+<button class="btn mic" id="mic" onclick="listen()">🎤 Speak</button>
+<button class="btn red" onclick="submitC()">Submit Complaint</button>
+<div><small>Try samples:</small><br>
+<span class="chip" onclick="ex(this)">ஆச்சிப்பட்டியில் தெருவிளக்கு இரண்டு வாரமாக எரியவில்லை</span>
+<span class="chip" onclick="ex(this)">ஆனைமலையில் குடிநீர் வரவில்லை, மூன்று நாட்களாக தண்ணீர் இல்லை</span>
+<span class="chip" onclick="ex(this)">எனக்கு முதியோர் ஓய்வூதியம் இரண்டு மாதமாக வரவில்லை, நெகமம்</span>
+<span class="chip" onclick="ex(this)">பொள்ளாச்சி சாலையில் பெரிய குழி, விபத்து அபாயம்</span>
+<span class="chip" onclick="ex(this)">My patta name correction is pending at Kinathukadavu</span>
+<span class="chip" onclick="ex(this)">வணக்கம் எனக்கு ஒரு பிரச்சனை</span></div></div>
+<div id="res"></div></section>
+
+<section id="t2" hidden><div class="card"><h3>Track your complaint (உங்கள் புகாரின் நிலை)</h3>
+<input id="tid" placeholder="Enter Tracking ID e.g. VS-1001">
+<button class="btn red" onclick="track()">Check Status</button><button class="btn mic" onclick="listenId()">🎤 Say ID</button>
+<div id="trk"></div></div></section>
+
+<section id="t3" hidden>
+<div class="grid" id="kpis"></div>
+<div class="card" style="margin-top:14px"><h3>Officer actions</h3>
+<button class="btn" onclick="simDays(3)">⏩ Simulate +3 days (SLA check)</button>
+<button class="btn red" onclick="if(confirm('Reset demo data?')){localStorage.removeItem('vs');init();render()}">Reset demo data</button></div>
+<div class="card"><h3>Complaints</h3><div style="overflow:auto"><table id="tbl"></table></div></div>
+<div class="card"><h3>Hotspots by area</h3><div id="hot"></div></div>
+</section></main>
+
+<script>
+const DEPTS={
+"Electricity (TANGEDCO)":{k:["மின்","கரண்ட்","மின்சார","மின்தடை","transformer","power cut","electric","eb ","current"],sla:2,h:"மின்வாரியம்"},
+"Street Lights - Panchayat/Municipality":{k:["தெருவிளக்கு","விளக்கு","street light","streetlight","light not"],sla:4,h:"ஊராட்சி / நகராட்சி"},
+"Water Supply (TWAD/Panchayat)":{k:["குடிநீர்","தண்ணீர்","நீர்","water","pipe","குழாய்"],sla:3,h:"குடிநீர் வாரியம்"},
+"Roads & Highways":{k:["சாலை","குழி","road","pothole","பாலம்"],sla:7,h:"சாலைத் துறை"},
+"Sanitation & Solid Waste":{k:["குப்பை","சாக்கடை","கழிவு","garbage","drain","sewage"],sla:3,h:"சுகாதாரப் பிரிவு"},
+"Revenue (Patta / Land)":{k:["பட்டா","நிலம்","சிட்டா","patta","land","survey","வருவாய்"],sla:15,h:"வருவாய்த் துறை"},
+"Social Welfare (Pension)":{k:["ஓய்வூதியம்","முதியோர்","பென்ஷன்","pension","விதவை","widow"],sla:10,h:"சமூக நலத் துறை"},
+"Civil Supplies (Ration)":{k:["ரேஷன்","ration","அரிசி","குடும்ப அட்டை"],sla:5,h:"குடிமைப் பொருள் வழங்கல்"},
+"Agriculture":{k:["பயிர்","விவசாய","தென்னை","crop","farm","மானியம்","இழப்பீடு"],sla:7,h:"வேளாண் துறை"},
+"Health":{k:["மருத்துவ","மருத்துவமனை","hospital","doctor","சுகாதார நிலைய"],sla:3,h:"சுகாதாரத் துறை"}};
+const AREAS={"பொள்ளாச்சி":"Pollachi","ஆனைமலை":"Anamalai","கிணத்துக்கடவு":"Kinathukadavu","நெகமம்":"Negamam","ஆச்சிப்பட்டி":"Achipatti","சூளேஸ்வரன்பட்டி":"Sulakkal","உடுமலை":"Udumalpet","வால்பாறை":"Valparai","கோட்டூர்":"Kottur","மகாலிங்கபுரம்":"Mahalingapuram"};
+const URG=["விபத்து","ஆபத்து","அபாய","உயிர்","மருத்துவ","accident","danger","urgent","emergency","நாட்களாக","வாரமாக","மாதமாக"];
+const HIGH=["விபத்து","ஆபத்து","அபாய","உயிர்","accident","danger","emergency","urgent"];
+const TODAY=()=>new Date(Date.now()+(+localStorage.getItem('vsOff')||0)*864e5);
+function classify(t){
+ const s=t.toLowerCase();let best=null,sc=0;
+ for(const[d,o]of Object.entries(DEPTS)){let c=0;o.k.forEach(w=>{if(s.includes(w.toLowerCase()))c++});if(c>sc){sc=c;best=d}}
+ let area="Not detected";for(const[ta,en]of Object.entries(AREAS)){if(s.includes(ta)||s.includes(en.toLowerCase())){area=en;break}}
+ let urg="Low";if(HIGH.some(w=>s.includes(w)))urg="High";else if(URG.some(w=>s.includes(w)))urg="Medium";
+ let conf=best?Math.min(0.97,0.55+0.2*sc+(area!=="Not detected"?0.1:0)):0.2;
+ return{dept:best,area,urg,conf:Math.round(conf*100)}}
+function load(){return JSON.parse(localStorage.getItem('vs')||'[]')}
+function save(a){localStorage.setItem('vs',JSON.stringify(a))}
+function init(){if(load().length)return;localStorage.setItem('vsOff',0);
+ const seed=[["தெருவிளக்கு எரியவில்லை நெகமம்",-5],["குடிநீர் வரவில்லை ஆனைமலை",-1],["பட்டா பெயர் மாற்றம் கிணத்துக்கடவு",-3],["சாலையில் குழி பொள்ளாச்சி விபத்து",-2],["முதியோர் ஓய்வூதியம் வரவில்லை நெகமம்",-12],["குப்பை அகற்றப்படவில்லை பொள்ளாச்சி",-1],["தெருவிளக்கு ஆச்சிப்பட்டி",-6]];
+ save(seed.map((s,i)=>mk(s[0],new Date(Date.now()+s[1]*864e5),1001+i)))}
+function mk(text,date,n){const c=classify(text);const sla=c.dept?DEPTS[c.dept].sla:2;
+ const due=new Date(date.getTime()+sla*864e5);
+ return{id:"VS-"+n,text,created:date.toISOString(),due:due.toISOString(),dept:c.dept||"Human Officer Review (Unclear)",area:c.area,urg:c.urg,conf:c.conf,
+ status:c.conf<60?"Needs Human Review":"Routed",log:[[date.toISOString(),"Complaint received (voice/text)"],[date.toISOString(),c.conf<60?"AI unsure - handed to human officer":"Routed to "+(c.dept)]]}}
+function nextN(){return 1001+load().length}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='ta-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function ex(e){document.getElementById('txt').value=e.textContent}
+let rec;function listen(target='txt',btn='mic'){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){alert('Speech recognition needs Chrome/Edge. You can type instead.');return}
+ rec=new SR();rec.lang='ta-IN';const b=document.getElementById(btn)||document.createElement('i');b.classList.add('rec');
+ rec.onresult=e=>{document.getElementById(target).value=e.results[0][0].transcript};
+ rec.onend=()=>b.classList.remove('rec');rec.start()}
+function listenId(){listen('tid','')}
+function submitC(){const t=document.getElementById('txt').value.trim();if(!t){alert('Please enter a complaint');return}
+ const a=load();const c=mk(t,TODAY(),nextN());a.push(c);save(a);
+ let r=`<div class="card"><h3>✅ Complaint registered: <b>${c.id}</b></h3>
+ <p><b>Department:</b> ${c.dept}<br><b>Area:</b> ${c.area}<br><b>Urgency:</b> <span class="tag ${c.urg}">${c.urg}</span><br>
+ <b>AI confidence:</b> ${c.conf}%<br><b>Expected resolution by:</b> ${new Date(c.due).toLocaleDateString()}</p>`;
+ if(c.conf<60)r+=`<div class="warn">AI is not sure about this complaint. It has been passed to a human officer with a short summary.</div>`;
+ r+=`</div>`;document.getElementById('res').innerHTML=r;
+ const h=c.dept&&DEPTS[c.dept]?DEPTS[c.dept].h:"அதிகாரி";
+ speak(c.conf<60?`உங்கள் புகார் பதிவு செய்யப்பட்டது. எண் ${c.id}. ஒரு அதிகாரி நேரடியாக பார்ப்பார்.`:`உங்கள் புகார் பதிவு செய்யப்பட்டது. எண் ${c.id}. ${h} துறைக்கு அனுப்பப்பட்டுள்ளது.`)}
+function track(){const id=document.getElementById('tid').value.trim().toUpperCase().replace(/\s/g,'');
+ const c=load().find(x=>x.id===id||x.id==="VS-"+id);const o=document.getElementById('trk');
+ if(!c){o.innerHTML='<div class="warn">No complaint found with that ID.</div>';speak('இந்த எண்ணில் புகார் இல்லை');return}
+ o.innerHTML=`<h4>${c.id} - <span class="st ${c.status.split(' ')[0]}">${c.status}</span></h4><p>${c.text}</p><p><b>${c.dept}</b> | ${c.area} | Due ${new Date(c.due).toLocaleDateString()}</p>
+ <div class="tl">${c.log.map(l=>`<p><small>${new Date(l[0]).toLocaleString()}</small><br>${l[1]}</p>`).join('')}</div>`;
+ speak(`உங்கள் புகார் ${c.id} இப்போது ${c.status==='Resolved'?'தீர்க்கப்பட்டது':c.status==='Escalated'?'உயர் அதிகாரிக்கு அனுப்பப்பட்டுள்ளது':'நடவடிக்கையில் உள்ளது'}`)}
+function sync(a){const now=TODAY();a.forEach(c=>{if(c.status!=="Resolved"&&c.status!=="Escalated"&&now>new Date(c.due)){c.status="Escalated";c.log.push([now.toISOString(),"SLA deadline missed - auto-escalated to senior officer"])}});return a}
+function simDays(n){localStorage.setItem('vsOff',(+localStorage.getItem('vsOff')||0)+n);save(sync(load()));render()}
+function act(id,s){const a=load();const c=a.find(x=>x.id===id);c.status=s;c.log.push([TODAY().toISOString(),"Officer updated status: "+s]);save(a);render()}
+function render(){const a=sync(load());save(a);
+ const cnt=s=>a.filter(c=>c.status===s).length;
+ document.getElementById('kpis').innerHTML=[["Total",a.length],["In Progress",a.filter(c=>["Routed","In Progress"].includes(c.status)).length],["Escalated",cnt("Escalated")],["Human Review",cnt("Needs Human Review")],["Resolved",cnt("Resolved")]].map(k=>`<div class="kpi"><b>${k[1]}</b>${k[0]}</div>`).join('');
+ document.getElementById('tbl').innerHTML='<tr><th>ID</th><th>Complaint</th><th>Department</th><th>Area</th><th>Urgency</th><th>Status</th><th>Action</th></tr>'+
+ a.slice().reverse().map(c=>`<tr><td>${c.id}</td><td>${c.text}</td><td>${c.dept}</td><td>${c.area}</td><td><span class="tag ${c.urg}">${c.urg}</span></td><td class="st ${c.status.split(' ')[0]}">${c.status}</td>
+ <td><button class="btn" style="padding:4px 8px;font-size:12px" onclick="act('${c.id}','In Progress')">Start</button><button class="btn red" style="padding:4px 8px;font-size:12px" onclick="act('${c.id}','Resolved')">Resolve</button></td></tr>`).join('');
+ const m={};a.forEach(c=>m[c.area]=(m[c.area]||0)+1);const mx=Math.max(...Object.values(m));
+ document.getElementById('hot').innerHTML=Object.entries(m).sort((x,y)=>y[1]-x[1]).map(([k,v])=>`<div class="bar"><div style="width:${Math.max(12,v/mx*100)}%">${k}: ${v}</div></div>`).join('')}
+function tab(n){[1,2,3].forEach(i=>{document.getElementById('t'+i).hidden=i!==n;document.getElementById('b'+i).className=i===n?'on':''});if(n===3)render()}
+init();
+</script></body></html>
